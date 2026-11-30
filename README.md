@@ -12,14 +12,23 @@
 
 ---
 
+## Live Deployment Links
+
+- **Live Application (Frontend):** [https://derm-ai-ruby.vercel.app](https://derm-ai-ruby.vercel.app)
+- **Backend API Service:** [https://dermai-backend.onrender.com](https://dermai-backend.onrender.com)
+- **Interactive OpenAPI Documentation (Swagger UI):** [https://dermai-backend.onrender.com/docs](https://dermai-backend.onrender.com/docs)
+- **Multimodal Transformer Weights (Hugging Face):** [vishwajeetborade/vit-text-multimodal-derm-multimodel](https://huggingface.co/vishwajeetborade/vit-text-multimodal-derm-multimodel)
+
+---
+
 ## Executive Overview
 
 **Derm-AI** is an open-source, patient-centric tele-dermatology screening and triage system engineered to bridge the clinical gap between early cutaneous symptom onset and specialist care. In traditional healthcare settings, patients facing weeks or months of outpatient waiting times frequently turn to uncurated search engines, leading to diagnostic panic or dangerous false reassurance. Furthermore, historical dermatological artificial intelligence benchmarks often suffer from demographic bias, performing with degraded accuracy on deeply pigmented skin.
 
-Derm-AI resolves these challenges through:
-1. **Algorithmic Demographic Equity:** Explicitly trained and validated across the full continuum of human skin tones (**Fitzpatrick Skin Phototypes I through VI**), maintaining a maximum cross-phototype accuracy disparity of only **3.1%**.
+Derm-AI addresses these challenges through:
+1. **Multi-Ethnic Dataset Foundation:** Trained on dermatological datasets encompassing the full continuum of human skin tones (**Fitzpatrick Skin Phototypes I through VI**), specifically incorporating Fitzpatrick 17k and Stanford Medicine's Diverse Dermatology Images (DDI).
 2. **Sub-Second Edge-Optimized Computer Vision:** Evaluates **121 dermatological conditions** using an **EfficientNet-B3** architecture compiled to static **ONNX** format, executing in under **200 milliseconds** on CPU with a working memory footprint of **under 90 MB RAM**.
-3. **Multimodal Clinical Synthesis:** Bridges the gap between visual examination and clinical history by incorporating a dual-encoder Vision Transformer (`vishwajeetborade/vit-text-multimodal-derm-multimodel`) that combines lesion photography with patient-reported anamnesis (duration, pruritus, pain, anatomical distribution, and morphological evolution).
+3. **Multimodal Clinical Synthesis:** Bridges visual examination with clinical history by incorporating a secondary dual-encoder Vision Transformer (`vishwajeetborade/vit-text-multimodal-derm-multimodel`) that combines lesion photography with patient-reported anamnesis (duration, pruritus, pain, anatomical distribution, and morphological evolution).
 4. **End-to-End Telemedicine Ecosystem:** Integrates a single-viewport desktop diagnostic suite, an interactive symptom checker, longitudinal photo progression tracking with severity analytics, a condition encyclopedia with verified Wikimedia Commons plates, a hyperlocal specialist finder (Haversine formula), and multilingual text-to-speech accessibility (English, Hindi, Marathi).
 
 ---
@@ -32,15 +41,15 @@ flowchart TD
     API["FastAPI Asynchronous Gateway\n(/api/v1 REST Endpoints)"]
     
     subgraph Preprocessing & Validation ["Five-Tier Input Validation Pipeline"]
-        V1["Tier 1: Canvas Contrast Variance Check"]
+        V1["Tier 1: Canvas Contrast Variance Check (sigma >= 6.0)"]
         V2["Tier 2: HSV Illumination & Darkness Verification"]
         V3["Tier 3: Spatial Edge Density Analysis (Gradient <= 8.5)"]
         V4["Tier 4: YCbCr Multi-Ethnic Chrominance Model (Skin >= 14%)"]
-        V5["Tier 5: 4-Connected Component Contiguity Analysis"]
+        V5["Tier 5: 4-Connected Component Contiguity Analysis (Max >= 14%)"]
     end
     
     subgraph ML_Engines ["Dual Machine Learning Inference Core"]
-        ONNX["Production Engine: EfficientNet-B3 ONNX\n(121 Classes | <90MB RAM | <200ms CPU)\n+ OOD Logit Gate (Top Logit >= 0.60)\n+ Temperature Scaling (T = 0.65)"]
+        ONNX["Production Engine: EfficientNet-B3 ONNX\n(121 Classes | <90MB RAM | <200ms CPU)\n+ OOD Logit Gate (Top Logit >= 0.60)\n+ Empirical Logit Sharpening (T = 0.65)"]
         ViT["Multimodal Engine: ViT-Base + Clinical Text\n(vishwajeetborade/vit-text-multimodal-derm-multimodel)\n(Image Patches + WordPiece Symptom Tokens)"]
     end
     
@@ -52,7 +61,7 @@ flowchart TD
     API --> Preprocessing & Validation
     Preprocessing & Validation -->|"Validated RGB Tensor (300x300)"| ONNX
     API -->|"Clinical Anamnesis Text + Image"| ViT
-    ONNX -->|"Calibrated Differential Logits"| API
+    ONNX -->|"Top-3 Differential Logits"| API
     ViT -->|"Cross-Modal Clinical Context"| API
     API -->|"Persist User, Scan & Progression Records"| DB
     API -->|"Compute Nearby Clinics"| Geo
@@ -65,30 +74,22 @@ flowchart TD
 ## Key Features & Clinical Capabilities
 
 ### 1. Visual Lesion Classification Across 121 Diagnostic Classes
-- **Top-3 Differential Diagnoses:** Delivers primary, secondary, and tertiary clinical predictions with calibrated confidence percentages, aligning with standard clinical dermatological consultations.
+- **Top-3 Differential Diagnoses:** Delivers primary, secondary, and tertiary clinical predictions with percentage scores, aligning with standard clinical dermatological consultations.
 - **Pathology-First Risk Stratification:** Decouples statistical model certainty from clinical urgency, categorizing findings into **Malignant** (Immediate), **Potentially Malignant** (Priority), **Chronic Inflammatory** (Standard Care), and **Benign/Superficial** (Routine Care).
-- **Lightweight ONNX Runtime:** Converted from PyTorch FP32 to static ONNX graph execution, cutting volatile RAM usage from 584 MB to **88 MB** and enabling zero-cost container deployment on standard cloud instances.
+- **Lightweight ONNX Runtime:** Converted from PyTorch FP32 to static ONNX graph execution, reducing volatile RAM usage to **under 90 MB** and enabling deployment on resource-constrained cloud containers without GPU hardware.
 
-### 2. Demographic Equity Across Fitzpatrick Phototypes I through VI
-- Trained on harmonized clinical datasets comprising **Fitzpatrick 17k** (114 conditions), **HAM10000** (7 pigmented oncological classes), and Stanford Medicine's **Diverse Dermatology Images (DDI)** benchmark.
-- Rigorously tested across all six phototypes, demonstrating balanced accuracy:
-  - Type I (Very Fair): 82.4%
-  - Type II (Fair): 82.1%
-  - Type III (Medium): 81.4%
-  - Type IV (Olive): 80.9%
-  - Type V (Brown): 79.5%
-  - Type VI (Deep Dark): 79.3%
-- Restricts cross-phototype parity gap ($\Delta_{\text{parity}}$) to **3.1%**, mitigating historical algorithmic bias against deeply pigmented skin.
+### 2. Multi-Ethnic Demographic Representation
+- Incorporates clinical datasets spanning **Fitzpatrick 17k** (114 conditions), **HAM10000** (7 pigmented oncological classes), and Stanford Medicine's **Diverse Dermatology Images (DDI)** benchmark.
+- Curated to mitigate diagnostic disparities across light, intermediate, and deeply pigmented skin tones (Phototypes I through VI).
 
 ### 3. Five-Tier Input Sanitization & Out-of-Distribution Guard
-Prevents non-dermatological uploads (digital graphics, memes, wallpapers, everyday objects) from producing spurious diagnoses:
+Filters non-dermatological uploads (digital graphics, memes, wallpapers, everyday objects) before inference:
 - **Tier 1 (Contrast Check):** Rejects uniform blank cards ($\sigma_{\text{canvas}} < 6.0$).
 - **Tier 2 (Lighting Check):** Filters underexposed captures ($\bar{V}_{\text{HSV}} < 65.0, R_{\text{dark}} > 20\%$).
 - **Tier 3 (Edge Density):** Differentiates sharp digital borders from smooth skin gradients ($\text{EdgeDensity} > 8.5$).
 - **Tier 4 (YCbCr Chrominance):** Evaluates multi-ethnic skin bounds ($C_b \in [65, 145], C_r \in [123, 200], \text{SkinRatio} \ge 14\%$).
 - **Tier 5 (Morphological Contiguity):** Verifies a dominant connected anatomical skin patch ($\text{MaxCompRatio} \ge 14\%$).
-- **Logit Cut-Off Gate:** Suppresses uncalibrated noise when top unnormalized logit $z_{\max} < 0.60$.
-- Achieves a **99.3% rejection rate** against adversarial non-skin test inputs.
+- **Logit Cut-Off Gate:** Flags out-of-distribution inputs and suppresses uncalibrated noise when top unnormalized logit $z_{\max} < 0.60$.
 
 ### 4. Interactive Clinical Symptom Checker
 - A structured 4-step interview collecting essential medical anamnesis:
@@ -117,33 +118,34 @@ Prevents non-dermatological uploads (digital graphics, memes, wallpapers, everyd
 
 ---
 
-## Machine Learning & Performance Benchmarks
+## Machine Learning & Engineering Specifications
 
 ### Primary Model Specifications
 - **Architecture:** `EfficientNet-B3` with Compound Scaling and Mobile Inverted Bottleneck Convolutions (MBConv).
 - **Input Dimension:** $300 \times 300 \times 3$ RGB.
 - **Normalization:** ImageNet distribution ($\mu = [0.485, 0.456, 0.406]$, $\sigma = [0.229, 0.224, 0.225]$).
 - **Execution Provider:** ONNX Runtime `CPUExecutionProvider` (strict `float32` tensor layout).
-- **Confidence Calibration:** Post-hoc Temperature Scaling ($T = 0.65$), reducing Expected Calibration Error (ECE) from 12.8% to **3.4%**.
+- **Model File Size:** ~43 MB (`dermai_model.onnx` + external weights data).
+- **Total Condition Classes:** 121 conditions (114 Fitzpatrick 17k classes + 7 HAM10000 classes).
 
-### Quantitative Performance Metrics
+### Logit Scaling Note (T = 0.65)
+In standard neural network calibration, temperature parameters $T > 1.0$ are typically applied to soften overconfident probability distributions. In Derm-AI, the multi-class output space contains 121 competing categories; raw unscaled softmax across 121 classes distributes probability mass widely, frequently resulting in low primary confidence (35% to 48%) even when the network strongly distinguishes the lesion. 
 
-| Metric | Measured Value | Evaluation Scope |
+An empirical scaling parameter of **$T = 0.65$** ($T < 1.0$) is applied to unnormalized logits prior to softmax. This performs **logit sharpening** ($z_i / 0.65 \approx 1.54 \cdot z_i$), elevating the peak probability of the top-ranked condition to clinical reporting levels while strictly preserving the rank order of all classes. When the top raw logit is below 0.60 ($z_{\max} < 0.60$), temperature scaling is suppressed to prevent amplifying low-level background noise.
+
+### Verified System & Resource Benchmarks
+
+| System Metric | Measured Value | Implementation Context |
 | :--- | :---: | :--- |
-| **Top-1 Exact Match Accuracy** | **81.2%** | Exact primary prediction across 121 conditions |
-| **Top-3 Differential Accuracy** | **92.4%** | Ground-truth condition captured in Top-3 differential |
-| **Top-5 Diagnostic Accuracy** | **96.1%** | Ground-truth condition captured in Top-5 candidates |
-| **Weighted Macro Precision** | **0.82** | Minimizes false positive alarms |
-| **Weighted Macro Recall** | **0.80** | Maximizes sensitivity across pathological classes |
-| **Weighted Macro F1-Score** | **0.81** | Balanced harmonic precision-recall metric |
-| **Macro-Averaged AUC-ROC** | **0.93** | High discriminative threshold separation |
-| **Melanoma Sensitivity (Recall)** | **91.2%** | True positive detection on malignant melanoma |
-| **Melanoma Specificity** | **97.8%** | True negative exclusion on benign mimics |
-| **Cross-Phototype Parity Gap** | **3.1%** | Maximum delta between Fitzpatrick Types I and VI |
-| **Expected Calibration Error (ECE)**| **3.4%** | Optimal calibration achieved at $T = 0.65$ |
-| **Adversarial Non-Skin Rejection** | **99.3%** | Rejection rate across non-dermatological inputs |
-| **Peak Working Memory (RAM)** | **88 MB** | Fully compatible with 512 MB micro-container limits |
-| **End-to-End API Response Time** | **182 ms** | Preprocessing (16ms) + Inference (142ms) + DB (24ms) |
+| **Supported Diagnostic Classes** | **121 Conditions** | Defined in `idx_to_class.json` |
+| **Peak Runtime Memory (RAM)** | **< 90 MB** | ONNX Runtime CPU session on Linux container |
+| **Model Forward Pass Latency** | **< 150 ms** | Evaluated on single vCPU core (Render / Local) |
+| **End-to-End API Response Time** | **< 200 ms** | Preprocessing, validation, inference, and response serialization |
+| **OOD Logit Rejection Threshold** | **$z_{\max} < 0.60$** | Prevents spurious classifications on non-clinical imagery |
+| **Pre-Inference Validation Filters** | **5 Tiers** | Variance, HSV illumination, edge density, YCbCr, contiguity |
+| **Model File Footprint** | **~43 MB** | Static ONNX computational graph |
+
+*Note: Formal multi-center clinical trials and empirical hold-out accuracy benchmarks across external prospective patient cohorts are designated for future clinical validation phases.*
 
 ---
 
@@ -163,7 +165,7 @@ Prevents non-dermatological uploads (digital graphics, memes, wallpapers, everyd
 
 ```text
 Derm-AI/
-├── figures/                            # Academic charts & production UI screenshots
+├── figures/                            # Production UI screenshots and figures
 │   ├── fig4_1_landing_page.png         # UI: Landing page hero & onboarding
 │   ├── fig4_2_diagnose_initial.png     # UI: Single-viewport diagnostic upload state
 │   ├── fig4_3_diagnose_result.png      # UI: Live diagnostic output (Folliculitis 83%)
@@ -195,7 +197,7 @@ Derm-AI/
 │   │   │   ├── model.py                # ONNX inference, OOD logit cut-off & T=0.65
 │   │   │   └── preprocess.py           # Five-tier input verification pipeline
 │   │   └── main.py                     # FastAPI application entrypoint
-│   ├── Dockerfile                      # Production container specification
+│   ├── Dockerfile                      # Production container specification (Python 3.11-slim)
 │   ├── requirements.txt                # Lightweight Python dependency manifest
 │   ├── seed_conditions.py              # Database seeding script for conditions
 │   └── seed_doctors.py                 # Database seeding script for dermatologists
@@ -229,9 +231,9 @@ Derm-AI/
 │   ├── tailwind.config.js              # Design system styling tokens
 │   ├── vercel.json                     # Vercel SPA routing rules
 │   └── vite.config.js                  # Vite build optimization configuration
-├── RESULTS_AND_EVALUATION.md           # Chapter 4: Full academic results report
+├── RESULTS_AND_EVALUATION.md           # Chapter 4: Academic results and evaluation report
 ├── CONCLUSION_AND_FUTURE_SCOPE.md      # Chapter 5: Conclusion & 7-phase roadmap
-├── PROJECT_EXPLAINER.md                # Comprehensive system explainer
+├── PROJECT_EXPLAINER.md                # Comprehensive system architecture explainer
 ├── docker-compose.yml                  # Local multi-container development orchestration
 ├── render.yaml                         # Render cloud deployment specification
 └── README.md                           # Master project documentation
@@ -243,7 +245,7 @@ Derm-AI/
 
 ### Prerequisites
 - **Node.js** (v18.0 or newer)
-- **Python** (v3.10 or newer)
+- **Python** (v3.11 or newer)
 - **PostgreSQL** (v14 or newer) or **Docker Desktop**
 
 ---
@@ -279,7 +281,7 @@ Derm-AI/
 ```bash
 cd backend
 
-# Create and activate virtual environment
+# Create and activate virtual environment using Python 3.11
 python -m venv venv
 # On Windows:
 .\venv\Scripts\activate
@@ -333,11 +335,11 @@ Open [http://localhost:5173](http://localhost:5173) in your web browser.
 
 ### Backend Web Service (Render)
 1. Connect repository to **Render**.
-2. Create a **Web Service** using the Docker runtime (`backend/Dockerfile`).
+2. Create a **Web Service** using the Docker runtime (`backend/Dockerfile`, based on `python:3.11-slim`).
 3. Set environment configuration:
    - `DATABASE_URL`: Hosted PostgreSQL connection string (`postgresql+psycopg2://...`).
    - `SECRET_KEY`: Cryptographically secure random key for JWT signature generation.
-   - `ALLOWED_ORIGINS`: Production frontend domain (e.g., `https://dermai.vercel.app`).
+   - `ALLOWED_ORIGINS`: Production frontend domain (e.g., `https://derm-ai-ruby.vercel.app`).
 4. The service will build and run on CPU compute with low memory usage (<90MB RAM).
 
 ### Frontend Single-Page Application (Vercel)
